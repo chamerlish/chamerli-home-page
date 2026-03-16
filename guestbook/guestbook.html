@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="../icon.jpg">
+    <title>Guestbook</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <canvas class="background" id="circlePattern"></canvas>
+    <div class="notebook">
+        <button class="btn back-btn" onclick="goBack()">Back</button>
+        <canvas id="can" width="480" height="400"></canvas>
+        <div class="controls">
+            
+            <div class="color-btn" style="background: black;" onclick="setColor('black')"></div>
+            <div class="color-btn" style="background: red;" onclick="setColor('red')"></div>
+            <div class="color-btn" style="background: blue;" onclick="setColor('blue')"></div>
+            <div class="color-btn" style="background: green;" onclick="setColor('green')"></div>
+            <div class="color-btn" style="background: yellow;" onclick="setColor('yellow')"></div>
+            <div class="color-btn" style="background: orange;" onclick="setColor('orange')"></div>
+            <div class="color-btn" style="background: purple;" onclick="setColor('purple')"></div>
+            <div class="color-btn" style="background: pink;" onclick="setColor('pink')"></div>
+            <div class="color-btn eraser" onclick="setColor('white')"></div>
+            <button class="btn" onclick="clearCanvas()">Clear</button>
+            <button class="btn" onclick="sendCanvas()">Send</button>
+
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

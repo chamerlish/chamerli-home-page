@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>????</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/PointerLockControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/PixelShader.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background: black; color: white; text-align: center; }
+        .intro-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 32px;
+            opacity: 0;
+            transition: opacity 2s ease-in-out;
+        }
+        #fadeOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: black;
+            transition: opacity 2s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <div id="fadeOverlay"></div>
+    <div id="text1" class="intro-text">Find an exit</div>
+    <div id="text2" class="intro-text">Don't get caught</div>
+    <script>
+        let scene = new THREE.Scene();
+
+        // Add white fog to the scene
+        let fogColor = 0x000000; // White fog
+        let fogNear = 5; // Fog starts at 5 units from the camera (closer)
+        let fogFar = 30; // Fog becomes fully opaque at 30 units from the camera (smaller range)
+        scene.fog = new THREE.Fog(fogColor, fogNear, fogFar);
+
+        // Set the background color to match the fog color
+        scene.background = new THREE.Color(fogColor);
+
+        let camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        let renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Enable shadows (optional)
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        let composer = new THREE.EffectComposer(renderer);
+        let renderPass = new THREE.RenderPass(scene, camera);
+        composer.addPass(renderPass);
+
+        let pixelPass = new THREE.ShaderPass(THREE.PixelShader);
+        pixelPass.uniforms["resolution"].value = new THREE.Vector2(window.innerWidth, window.innerHeight);
+        pixelPass.uniforms["resolution"].value.multiplyScalar(window.devicePixelRatio);
+        pixelPass.uniforms["pixelSize"].value = 10;
+        let pixelShaderEnabled = false;
+
+        let controls = new THREE.PointerLockControls(camera, document.body);
+
+        function fadeIn(element, delay, callback) {
+            setTimeout(() => {
+                element.style.opacity = '1';
+                setTimeout(() => {
+                    element.style.opacity = '0';
+                    if (callback) setTimeout(callback, 2000);
+                }, 2000);
+            }, delay);
+        }
+
+        fadeIn(document.getElementById("text1"), 500, () => {
+            fadeIn(document.getElementById("text2"), 1000, () => {
+                setTimeout(() => {
+                    document.getElementById("fadeOverlay").style.opacity = '0';
+                    pixelShaderEnabled = true;
+                    composer.addPass(pixelPass);
+
+                    // Lock the cursor after the intro text fades out
+                    controls.lock();
+                }, 2000);
+            });
+        });
+
+        // Reduce ambient light to make the world darker
+        let ambientLight = new THREE.AmbientLight(0xffffff, 0.1); // Very dim ambient light
+        scene.add(ambientLight);
+
+        // Add directional light (optional, for shadows)
+        let directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
+        directionalLight.position.set(10, 10, 10);
+        directionalLight.castShadow = true; // Enable shadows for the light
+        scene.add(directionalLight);
+
+        let textureLoader = new THREE.TextureLoader();
+        let texture = textureLoader.load("https://i.imgur.com/Ru0XLH3.png");
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(2, 2);
+
+        let wallMaterial = new THREE.MeshStandardMaterial({ map: texture });
+        let walls = [];
+
+        const mazeWidth = 21;
+        const mazeHeight = 21;
+        const cellSize = 5;
+
+        // Create the ground geometry
+        let groundGeometry = new THREE.PlaneGeometry(mazeWidth * cellSize, mazeHeight * cellSize);
+
+        // Load a ground texture
+        let groundTexture = textureLoader.load("https://i.imgur.com/2wEnnc6.png");
+        groundTexture.wrapS = THREE.RepeatWrapping; // Repeat the texture horizontally
+        groundTexture.wrapT = THREE.RepeatWrapping; // Repeat the texture vertically
+        groundTexture.repeat.set(mazeWidth, mazeHeight); // Scale the texture to fit the ground
+
+        // Create the ground material with the texture
+        let groundMaterial = new THREE.MeshStandardMaterial({
+            map: groundTexture, // Apply the texture
+            side: THREE.DoubleSide // Render both sides of the plane
+        });
+
+        // Create the ground mesh
+        let ground = new THREE.Mesh(groundGeometry, groundMaterial);
+
+        // Position the ground
+        ground.rotation.x = -Math.PI / 2; // Rotate the plane to be horizontal
+        ground.position.y = 0; // Place the ground at the bottom of the scene
+        ground.receiveShadow = true; // Enable shadows for the ground
+
+        // Add the ground to the scene
+        scene.add(ground);
+
+        let grid = Array.from({ length: mazeHeight }, () => Array(mazeWidth).fill(false));
+
+        function generateMaze(x, y) {
+            let directions = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+            directions = directions.sort(() => Math.random() - 0.5);
+            grid[y][x] = true;
+
+            for (let [dx, dy] of directions) {
+                let nx = x + dx * 2;
+                let ny = y + dy * 2;
+                if (nx >= 0 && ny >= 0 && nx < mazeWidth && ny < mazeHeight && !grid[ny][nx]) {
+                    grid[y + dy][x + dx] = true;
+                    generateMaze(nx, ny);
+                }
+            }
+        }
+
+        generateMaze(1, 1);
+
+        function createWall(x, z) {
+            // Create the base wall (with collision)
+            let wallGeometry = new THREE.BoxGeometry(cellSize, 5, cellSize);
+            let wall = new THREE.Mesh(wallGeometry, wallMaterial);
+            wall.position.set(x, 2.5, z); // Base wall position
+            wall.castShadow = true; // Enable shadows for the wall
+            scene.add(wall);
+            walls.push(wall); // Add to collision array
+
+            // Create stacked walls (clones without collision)
+            let stackHeight = 5; // Height of each stacked wall
+            let numStacks = 25; // Number of stacked walls (adjust as needed)
+
+            for (let i = 1; i <= numStacks; i++) {
+                let clonedWall = wall.clone(); // Clone the base wall
+                clonedWall.position.y = wall.position.y + stackHeight * i; // Stack on top
+                scene.add(clonedWall); // Add to the scene
+                // Do NOT add to the walls array (no collision)
+            }
+        }
+
+        for (let y = 0; y < mazeHeight; y++) {
+            for (let x = 0; x < mazeWidth; x++) {
+                if (!grid[y][x]) {
+                    createWall(x * cellSize - mazeWidth * 2.5, y * cellSize - mazeHeight * 2.5);
+                }
+            }
+        }
+
+        // Function to create a torch
+        function createTorch(x, z) {
+            // Create a point light for the torch
+            let torchLight = new THREE.PointLight(0xffaa00, 2, 10); // Orange light, intensity 2, range 10
+            torchLight.position.set(x, 2, z); // Position the light slightly above the ground
+            scene.add(torchLight);
+
+            // Create a small glowing sphere to represent the torch
+            let torchGeometry = new THREE.SphereGeometry(0.2, 8, 8); // Small sphere
+            let torchMaterial = new THREE.MeshBasicMaterial({ color: 0xffaa00 }); // Orange color
+            let torchMesh = new THREE.Mesh(torchGeometry, torchMaterial);
+            torchMesh.position.set(x, 2, z); // Position the sphere at the same location as the light
+            scene.add(torchMesh);
+        }
+
+        // Randomly place torches in the maze
+        function placeTorches() {
+            let numTorches = 100; // Number of torches to place
+            for (let i = 0; i < numTorches; i++) {
+                let x = Math.floor(Math.random() * mazeWidth) * cellSize - mazeWidth * 2.5;
+                let z = Math.floor(Math.random() * mazeHeight) * cellSize - mazeHeight * 2.5;
+
+                // Ensure the torch is not placed inside a wall
+                let isInsideWall = walls.some(wall => {
+                    let distance = Math.sqrt((wall.position.x - x) ** 2 + (wall.position.z - z) ** 2);
+                    return distance < cellSize * 0.8;
+                });
+
+                if (!isInsideWall) {
+                    createTorch(x, z);
+                }
+            }
+        }
+
+        // Call the function to place torches
+        placeTorches();
+
+        camera.position.set(-mazeWidth * 2.5 + cellSize, 1.5, -mazeHeight * 2.5 + cellSize);
+        let moveSpeed = 0.03;
+        let keys = {};
+        window.addEventListener("keydown", e => keys[e.code] = true);
+        window.addEventListener("keyup", e => keys[e.code] = false);
+
+        function checkCollision(newPosition) {
+            for (let wall of walls) {
+                let distance = newPosition.distanceTo(wall.position);
+                if (distance < cellSize * 0.8) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function movePlayer() {
+            let direction = new THREE.Vector3();
+            camera.getWorldDirection(direction);
+            direction.y = 0;
+            direction.normalize();
+            let moveVector = new THREE.Vector3();
+            if (keys["KeyW"]) moveVector.addScaledVector(direction, moveSpeed);
+            if (keys["KeyS"]) moveVector.addScaledVector(direction, -moveSpeed);
+            if (keys["KeyA"]) moveVector.addScaledVector(new THREE.Vector3().crossVectors(direction, new THREE.Vector3(0, 1, 0)), -moveSpeed);
+            if (keys["KeyD"]) moveVector.addScaledVector(new THREE.Vector3().crossVectors(direction, new THREE.Vector3(0, 1, 0)), moveSpeed);
+            let newPosition = camera.position.clone().add(moveVector);
+            if (!checkCollision(newPosition)) {
+                camera.position.copy(newPosition);
+            }
+        }
+        
+
+        function animate() {
+            requestAnimationFrame(animate);
+            movePlayer();
+            composer.render();
+        }
+
+        function incrementSpeed() {
+            moveSpeed += 0.01;
+        }
+        setInterval(incrementSpeed, 300000);
+        animate();
+    </script>
+</body>
+</html>

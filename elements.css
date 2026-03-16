@@ -1,0 +1,284 @@
+:root {
+  /* Base color definitions actually used */
+  --darkest-blue:  #3f375d;
+  --dark-blue:     #4b517b;
+  --normal-blue:   #6389b5;
+  --light-blue:    #a8bede;
+  --lightest-blue: #ddc8e3;
+
+  --dark-red:      #6d1945;
+  --light-brown:   #f6cb57;
+  --lightest-orange:#f7e9c4;
+
+  --light-green:   #a1ad8c;
+  --normal-green:  #8a8c4c;
+  --darkest-green: #483a2e;
+
+  /* Default Mode 1 variables */
+  --bg-gradient: radial-gradient(circle at center, #3f375d 0%, #4b517b 50%, #6389b5 100%);
+  --border-gradient: linear-gradient(45deg, #ddc8e3, #a8bede, #6389b5);
+  --heading-color: #ddc8e3;
+  --panel-bg: rgba(0, 0, 0, 0.35);
+  --text-color: #fff;
+
+  /* NEW: Dedicated shadow variables for the retro button edges */
+  --button-shadow-dark: var(--dark-blue);
+  --button-shadow-light: var(--light-blue);
+}
+
+/* BUTTON */
+button {
+  /* Gradient border */
+  border: 3px solid transparent;
+  border-image: var(--border-gradient) 1;
+
+  /* Background & text from mod variables */
+  background-color: var(--panel-bg);
+  color: var(--text-color);
+
+  /* Retro pixel-like edges using dedicated shadow vars */
+  box-shadow: 4px 4px 0 var(--button-shadow-dark),
+              -4px -4px 0 var(--button-shadow-light);
+
+  /* Basic button styling */
+  padding: 15px 20px;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.1s ease-in-out;
+  position: relative;
+}
+
+/* Hover effect */
+button:hover {
+  background-color: var(--heading-color);
+  color: var(--panel-bg);
+}
+
+/* Active (click) effect - retro inset press */
+button:active {
+  transform: translateY(2px);
+
+  /* Inset shadows (same dedicated vars) */
+  box-shadow: inset 4px 4px 0 var(--button-shadow-dark),
+              inset -4px -4px 0 var(--button-shadow-light);
+
+  /* Keep gradient border */
+  border: 3px solid transparent;
+  border-image: var(--border-gradient) 1;
+
+  /* Change background if desired */
+  background: var(--bg-gradient);
+  color: var(--panel-bg);
+}
+
+/* Smooth transitions for color, background-color, etc. */
+* {
+  transition: 
+    color 1.5s ease-in-out,
+    background-color 1.5s ease-in-out,
+    border-color 1.5s ease-in-out,
+    box-shadow 1.5s ease-in-out;
+}
+
+/* HEADINGS */
+h1, h2 {
+  color: var(--heading-color);
+  margin-bottom: 10px;
+  text-shadow: 1px 1px 6px var(--heading-color);
+}
+
+/* BODY */
+body {
+  background: var(--bg-gradient);
+  color: var(--text-color);
+  font-family: 'Courier New', monospace;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: 20px;
+  padding-bottom: 80px; /* avoid overlap with fixed footer */
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* FOOTER */
+footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  border-top: 3px solid #fff;
+  padding: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  z-index: 10;
+}
+
+/* LINKS */
+a {
+  color: var(--heading-color);
+  background-color: transparent;
+  text-decoration: none;
+}
+a:hover {
+  opacity: 0.8;
+}
+a:active {
+  text-decoration: underline;
+}
+
+/* CONTENT LAYOUT */
+.content {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 1200px;
+}
+.left-side, .right-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px;
+}
+.middle-column {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  margin: 10px;
+  gap: 10px;
+}
+
+/* PANELS */
+.center-container,
+.panel {
+  background-color: var(--panel-bg);
+  border: 3px solid transparent;
+  border-image: var(--border-gradient) 1;
+  border-radius: 10px;
+  box-shadow: 0px 0px 15px rgba(0, 0, 0, 0.5);
+  padding: 15px;
+  text-align: center;
+}
+.panel {
+  width: 220px;
+}
+.panel-wide {
+  width: 100% !important;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+/* ALBUM ART */
+/* Good: no animation here */
+#album-art {
+  border-radius: 50%;
+  box-shadow: 0px 0px 15px rgba(0, 0, 0, 0.5);
+  max-width: 80%;
+  
+  
+}
+
+/* Only define the spinning animation in a separate .spinning class */
+.spinning {
+  animation: turnaround 10s infinite linear;
+}
+
+@keyframes turnaround {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+
+/* BLINKING TEXT */
+.blink {
+  animation: blink 1s steps(2, start) infinite;
+  color: #ff0000;
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* MARQUEE */
+.marquee-container {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  position: sticky;
+  padding: 10px 0;
+}
+.marquee-text {
+  display: inline-block;
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--heading-color);
+  text-shadow: 0 0 5px var(--heading-color), 0 0 10px var(--heading-color);
+  animation: marquee 10s linear infinite;
+}
+@keyframes marquee {
+  from { transform: translateX(120vw); }
+  to   { transform: translateX(-120vw); }
+}
+
+/* MODE SWITCHER HOVER */
+#modeSwitcher:hover {
+  background-color: var(--heading-color);
+  color: #000;
+}
+
+/* CROSSFADE OVERLAY */
+.gradient-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 1.5s ease-in-out;
+}
+
+/* BADGES */
+.badges {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Container to provide 3D perspective */
+.badge-container {
+  perspective: 1000px;
+  transition: transform 0.15s ease-out;
+}
+
+/* Badge images inside .badge-container */
+.badge-container img {
+  height: 31px !important;
+  width: 80px !important;
+  transition: transform 0.3s ease-out, filter 0.3s ease-out;
+}
+
+/* Hover: Zoom once (to 1.25×) then continuously float vertically */
+.badge-container img:hover {
+  animation: zoom 0.3s forwards, floaty-hover 3s infinite 0.3s ease-in-out;
+  filter: drop-shadow(0px 0px 10px rgba(255, 255, 255, 0.8));
+}
+
+/* Zoom animation: runs once and holds the zoomed state */
+@keyframes zoom {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.25); }
+}
+
+/* Floating animation: maintains the zoomed state while moving up and down */
+@keyframes floaty-hover {
+  0%   { transform: scale(1.25) translateY(0px); }
+  50%  { transform: scale(1.25) translateY(-5px); }
+  100% { transform: scale(1.25) translateY(0px); }
+}
